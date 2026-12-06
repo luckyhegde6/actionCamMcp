@@ -7,3 +7,5 @@
 4. **Speed Warp Integer Enums**: Use `RetimeProcess=3` (Optical Flow) and `MotionEstimation=4` (Speed Warp).
 5. **Hardware Guardrails (4GB VRAM)**: Edit in `1920x1080` and avoid heavy 3D Fusion particle trees during unattended runs.
 6. **Verify Before Reporting**: Run `python tests/test_suite.py` and `python tests/test_workflow.py` after every code change.
+7. **Editing Considerations Hierarchy**: Every timeline assembly should consider assets in order: `watermarks_logos` (`ACTIONCAM_WATERMARKS_DIR`) → `texts_titles` → `images_overlays` → `videos_clips` → `audios_sfx` (`ACTIONCAM_SOUNDS_DIR`).
+8. **YouTube Export Package**: Store YouTube deliverables (`.mp4`, `_thumbnail.png`, `.srt` captions, `title.txt`, `.youtube.json`) in a dedicated gitignored subfolder under `exports/YouTube/<video_stem>/`.

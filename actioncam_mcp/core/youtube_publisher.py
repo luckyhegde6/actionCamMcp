@@ -50,6 +50,79 @@ class YouTubePublisher:
             },
         }
 
+    @staticmethod
+    def _format_srt_time(seconds: float) -> str:
+        ms = int(round((seconds % 1.0) * 1000))
+        total_s = int(seconds)
+        hh = total_s // 3600
+        mm = (total_s % 3600) // 60
+        ss = total_s % 60
+        return f"{hh:02d}:{mm:02d}:{ss:02d},{ms:03d}"
+
+    @classmethod
+    def generate_srt_captions(cls, cues: List[Dict[str, Any]]) -> str:
+        """
+        Generates an SRT subtitle string from cues:
+        [{"start": 0.0, "end": 4.5, "text": "Sunrise over the stream..."}]
+        """
+        blocks = []
+        for idx, cue in enumerate(cues, start=1):
+            start_str = cls._format_srt_time(float(cue.get("start", 0.0)))
+            end_str = cls._format_srt_time(float(cue.get("end", 3.0)))
+            text = str(cue.get("text", "")).strip()
+            if text:
+                blocks.append(f"{idx}\n{start_str} --> {end_str}\n{text}\n")
+        return "\n".join(blocks)
+
+    @classmethod
+    def prepare_youtube_package(
+        cls,
+        package_dir: str,
+        video_stem: str,
+        title: str,
+        description: str = "",
+        tags: Optional[List[str]] = None,
+        chapters: Optional[List[Dict[str, str]]] = None,
+        caption_cues: Optional[List[Dict[str, Any]]] = None,
+        thumbnail_path: Optional[str] = None,
+        privacy_status: str = "private",
+    ) -> Dict[str, Any]:
+        """
+        Creates a dedicated gitignored YouTube export package folder containing:
+        - title.txt
+        - <video_stem>.youtube.json
+        - <video_stem>.srt (captions)
+        - <video_stem>_thumbnail.png (if captured)
+        """
+        pkg = Path(package_dir)
+        pkg.mkdir(parents=True, exist_ok=True)
+
+        title_file = pkg / "title.txt"
+        title_file.write_text(title.strip() + "\n", encoding="utf-8")
+
+        metadata = cls.generate_youtube_metadata(
+            title=title,
+            description=description,
+            tags=tags,
+            privacy_status=privacy_status,
+            chapters=chapters,
+        )
+        sidecar = cls.write_metadata_sidecar(str(pkg / f"{video_stem}.mp4"), metadata)
+
+        srt_file = pkg / f"{video_stem}.srt"
+        srt_text = cls.generate_srt_captions(caption_cues or [
+            {"start": 0.0, "end": 5.0, "text": title},
+        ])
+        srt_file.write_text(srt_text, encoding="utf-8")
+
+        return {
+            "package_dir": str(pkg),
+            "title_file": str(title_file),
+            "metadata_sidecar": str(sidecar),
+            "captions_srt": str(srt_file),
+            "thumbnail_path": thumbnail_path,
+        }
+
     @classmethod
     def write_metadata_sidecar(cls, video_path: str, metadata: Dict[str, Any]) -> Path:
         """Writes `<video>.youtube.json` next to the exported YouTube MP4."""

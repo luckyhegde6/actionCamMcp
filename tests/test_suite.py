@@ -133,6 +133,16 @@ class TestMCPAndHTTPAPI(unittest.TestCase):
             self.assertTrue(Path(res["metadata_sidecar"]).exists())
             self.assertIn("Prepared", res["status"])
 
+            pkg = YouTubePublisher.prepare_youtube_package(
+                package_dir=str(Path(tmp) / "yt_pkg"),
+                video_stem="Illumen_Dev_Journey",
+                title="Sunrise Journey | DJI Action 4",
+                caption_cues=[{"start": 0.0, "end": 4.0, "text": "Sunrise over the stream"}],
+            )
+            self.assertTrue(Path(pkg["title_file"]).exists())
+            self.assertTrue(Path(pkg["captions_srt"]).exists())
+            self.assertIn("00:00:00,000 --> 00:00:04,000", Path(pkg["captions_srt"]).read_text(encoding="utf-8"))
+
     def test_http_api_and_ui_pages(self):
         ui_dir = str(ROOT / "actioncam_mcp" / "desktop_ui")
 

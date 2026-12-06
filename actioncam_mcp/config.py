@@ -12,6 +12,16 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = PROJECT_ROOT.parent
 DEFAULT_STORAGE_ROOT = Path(os.getenv("ACTIONCAM_PROJECTS_DIR", str(REPO_ROOT / "projects")))
 DEFAULT_SOUNDS_DIR = Path(os.getenv("ACTIONCAM_SOUNDS_DIR", str(PROJECT_ROOT / "assets" / "sounds")))
+DEFAULT_WATERMARKS_DIR = Path(os.getenv("ACTIONCAM_WATERMARKS_DIR", str(PROJECT_ROOT / "assets" / "watermarks")))
+
+# Editing Considerations Hierarchy (ordered from overlay/branding down to base media)
+EDITING_CONSIDERATIONS = [
+    "watermarks_logos",
+    "texts_titles",
+    "images_overlays",
+    "videos_clips",
+    "audios_sfx",
+]
 
 # DaVinci Resolve Scripting Paths (Windows)
 RESOLVE_SCRIPT_API_DEFAULT = r"C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\Developer\Scripting"

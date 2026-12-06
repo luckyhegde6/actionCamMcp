@@ -575,6 +575,78 @@ class ResolveClient:
             return bool(self._project_manager.SaveProject())
         return False
 
+    def overlay_watermark(
+        self,
+        timeline: Any,
+        watermark_path: str,
+        track_index: int = 2,
+        bin_name: str = "05 VFX & Titles",
+        opacity: float = 85.0,
+    ) -> bool:
+        """
+        Imports a watermark/logo image (e.g. Illumen_dev overlay PNG) and places it
+        on Video Track `track_index` at timeline start with configured opacity.
+        """
+        mp = self.get_media_pool()
+        proj = self.get_current_project()
+        norm_path = os.path.normpath(watermark_path)
+        if not mp or not proj or not os.path.exists(norm_path):
+            return False
+
+        proj.SetCurrentTimeline(timeline)
+        while (timeline.GetTrackCount("video") or 0) < track_index:
+            timeline.AddTrack("video")
+
+        root = mp.GetRootFolder()
+        target_bin = root
+        for sub in (root.GetSubFolderList() or []):
+            if sub.GetName() == bin_name:
+                target_bin = sub
+                break
+        if target_bin == root:
+            created = mp.AddSubFolder(root, bin_name)
+            if created:
+                target_bin = created
+        mp.SetCurrentFolder(target_bin)
+
+        mpi = self.find_media_item_by_name(os.path.basename(norm_path))
+        if not mpi:
+            imported = mp.ImportMedia([norm_path])
+            mpi = imported[0] if imported else None
+        if not mpi:
+            return False
+
+        start_f = float(timeline.GetStartFrame())
+        end_f = float(timeline.GetEndFrame())
+        dur_f = max(100.0, end_f - start_f)
+        res = mp.AppendToTimeline([{
+            "mediaPoolItem": mpi,
+            "mediaType": 1,
+            "trackIndex": int(track_index),
+            "recordFrame": start_f,
+            "startFrame": 0.0,
+            "endFrame": dur_f,
+        }])
+        if res:
+            try:
+                res[0].SetProperty("Opacity", float(opacity))
+            except Exception:
+                pass
+            return True
+        return False
+
+    def export_thumbnail_still(self, output_png_path: str, timecode: str = "01:00:05:00") -> Optional[str]:
+        """Exports a still frame from the active timeline for YouTube thumbnail use."""
+        proj = self.get_current_project()
+        tl = proj.GetCurrentTimeline() if proj else None
+        if not proj or not tl:
+            return None
+        os.makedirs(os.path.dirname(os.path.abspath(output_png_path)), exist_ok=True)
+        tl.SetCurrentTimecode(timecode)
+        if proj.ExportCurrentFrameAsStill(os.path.normpath(output_png_path)):
+            return output_png_path
+        return None
+
     def append_audio_clips(
         self,
         timeline: Any,
