@@ -109,27 +109,32 @@ def main():
 
     client.insert_fusion_text_plus(tl, "ILLUMEN DEV\nThe Journey Continues...", fps=100.0, at_end=True)
 
-    # Embedded Watermark & Logo consideration on Track V2
+    # Embedded transparent SVG-rendered Watermark on Track V2 (small, top-left, 45% opacity)
     wm_dir = Path(os.getenv("ACTIONCAM_WATERMARKS_DIR", str(DEFAULT_WATERMARKS_DIR)))
-    wm_file = wm_dir / "IlluMen_Dev-action4-overlay-hd.png"
+    wm_file = wm_dir / "IlluMen_Dev-watermark-transparent.png"
+    if not wm_file.exists():
+        wm_file = wm_dir / "IlluMen_Dev-action4-overlay-hd.png"
     if wm_file.exists():
-        wm_ok = client.overlay_watermark(tl, str(wm_file), track_index=2, opacity=85.0)
-        print(f"Watermark overlaid on V2: {wm_ok}")
+        wm_ok = client.overlay_watermark(
+            tl, str(wm_file), track_index=2, opacity=45.0, zoom=0.22, pan=-700.0, tilt=410.0
+        )
+        print(f"Watermark overlaid on V2 (top-left, small, transparent): {wm_ok}")
 
     # Strip noisy camera audio
     stripped = strip_all_audio(tl)
     print(f"Removed {stripped} original camera audio clips.")
 
-    # Audio mixin from ACTIONCAM_SOUNDS_DIR
+    # Audio mixin from ACTIONCAM_SOUNDS_DIR (travel acoustic music + transition sweeps)
     sounds_dir = AudioEngine().sfx_library_dir
+    travel_music = str(sounds_dir / "wikimedia-travel-acoustic.ogg")
     ambience = str(sounds_dir / "mixkit-crickets-and-insects-in-the-wild-ambience-39.wav")
     trailer_swoosh = str(sounds_dir / "mixkit-cinematic-transition-swoosh-heartbeat-trailer-488.wav")
     reverb_woosh = str(sounds_dir / "mixkit-cinematic-tunnel-reverb-woosh-1486.wav")
     small_sweep = str(sounds_dir / "mixkit-fast-small-sweep-transition-166.wav")
     rocket_whoosh = str(sounds_dir / "mixkit-fast-rocket-whoosh-1714.wav")
+    bgm_track = travel_music if os.path.exists(travel_music) else ambience
     audio_entries = [
-        {"path": ambience,       "track_index": 1, "record_frame": 360000},
-        {"path": ambience,       "track_index": 1, "record_frame": 362605},
+        {"path": bgm_track,      "track_index": 1, "record_frame": 360000},
         {"path": trailer_swoosh, "track_index": 2, "record_frame": max(360000, cut_frames[1] - 40)},
         {"path": small_sweep,    "track_index": 2, "record_frame": max(360000, cut_frames[2] - 20)},
         {"path": reverb_woosh,   "track_index": 2, "record_frame": max(360000, cut_frames[4] - 35)},

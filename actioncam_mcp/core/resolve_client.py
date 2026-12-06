@@ -581,11 +581,14 @@ class ResolveClient:
         watermark_path: str,
         track_index: int = 2,
         bin_name: str = "05 VFX & Titles",
-        opacity: float = 85.0,
+        opacity: float = 45.0,
+        zoom: float = 0.22,
+        pan: float = -700.0,
+        tilt: float = 410.0,
     ) -> bool:
         """
-        Imports a watermark/logo image (e.g. Illumen_dev overlay PNG) and places it
-        on Video Track `track_index` at timeline start with configured opacity.
+        Imports a transparent watermark/logo image (e.g. IlluMen_Dev-watermark-transparent.png)
+        and places it on Video Track `track_index` at top-left (or custom pan/tilt/zoom/opacity).
         """
         mp = self.get_media_pool()
         proj = self.get_current_project()
@@ -628,10 +631,17 @@ class ResolveClient:
             "endFrame": dur_f,
         }])
         if res:
-            try:
-                res[0].SetProperty("Opacity", float(opacity))
-            except Exception:
-                pass
+            for prop, val in (
+                ("Opacity", float(opacity)),
+                ("ZoomX", float(zoom)),
+                ("ZoomY", float(zoom)),
+                ("Pan", float(pan)),
+                ("Tilt", float(tilt)),
+            ):
+                try:
+                    res[0].SetProperty(prop, val)
+                except Exception:
+                    pass
             return True
         return False
 
